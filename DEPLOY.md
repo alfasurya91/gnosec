@@ -115,3 +115,16 @@ Wait a few seconds for package approval, then browse:
 - [ ] Acknowledge it, mark it fixed — prove the lifecycle works on-chain
 - [ ] Record the demo video (see VIDEO-PLAN.md)
 - [ ] Submit on DoraHacks with repo + README + video + deployment link
+
+## 8. v1 → gnosec2 (2026-12-12): crossing functions are mandatory
+
+v1 (`.../gnosec`, tx `U1qNl/d+WwNYjoGTO74RCN+AGqMz/nV6tuTG1cgfWKc=`) deployed fine but its
+state-changing functions were non-crossing: MsgCall was rejected
+("function PostFinding is non-crossing and cannot be called with MsgCall") and MsgRun is
+restricted on Onyx. Fix in gnosec2: `func PostFinding(cur realm, ...)`, caller via
+`cur.Previous().Address()` (dropped `chain/runtime/unsafe`); view functions and `Render`
+stay non-crossing. Tests take `cur realm` and call with `cross(cur)`; panics inside a
+crossing call abort, so panic tests use `revive()` not `recover()`. Package name must match
+the last path element, hence `package gnosec2`. Deployed tx
+`ksEZGvbxt2K4JVqOLhdoL9jFQJfkR+pXP9NwhET1NOc=` height 1798021; lifecycle proven via MsgCall
+(PostFinding/Acknowledge/MarkFixed, finding #1 fixed on the board).

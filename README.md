@@ -1,6 +1,12 @@
 # GnoSec — On-Chain Audit-Finding Board for Gno Realms
 
-**Status: scaffold — code + unit tests complete, NOT yet deployed, NOT yet submitted.**
+**Status: DEPLOYED on Onyx testnet (`onyx-1`), lifecycle proven on-chain, NOT yet submitted.**
+Live realm: https://onyx.testnets.gno.land/r/g1vpjdwaeafjtzedyzjk52qtre5slkdwaqxr8nem/gnosec2
+(deploy tx `ksEZGvbxt2K4JVqOLhdoL9jFQJfkR+pXP9NwhET1NOc=`, height 1798021).
+Finding #1 on the board records the v1 bug and its fix, moved open → acknowledged → fixed
+via MsgCall. The v1 realm (`.../gnosec`) is superseded: its state-changing functions were
+non-crossing, so MsgCall was rejected and the lifecycle was unreachable; gnosec2 converts
+them to crossing functions (`cur realm`). Packages are immutable, hence the new path.
 Built for the Gnome Tavern Hackathon (DoraHacks / Gno.land). Target network: testnet only (Onyx, `onyx-1`).
 
 A public board where anyone can post an audit finding against a Gno realm — title,
@@ -42,7 +48,7 @@ gnodev .        # local devnet on http://localhost:8888, hot reload
 Then open the realm page and use the Actions tab, or call from the CLI:
 
 ```bash
-gnokey maketx call -pkgpath "gno.land/r/<YOUR-G1-ADDRESS>/gnosec" \
+gnokey maketx call -pkgpath "gno.land/r/<YOUR-G1-ADDRESS>/gnosec2" \
   -func PostFinding -args "gno.land/r/alice/demo" -args "Reentrancy in Withdraw" \
   -args "High" -args "Withdraw updates the balance after the external call." \
   -gas-fee 2000000ugnot -gas-wanted 5000000 \
@@ -70,7 +76,7 @@ Full commands in `DEPLOY.md`. Short version: set the module path to your own
 ## Files
 
 ```
-gnomod.toml       module gno.land/r/<YOUR-G1-ADDRESS>/gnosec
+gnomod.toml       module gno.land/r/<YOUR-G1-ADDRESS>/gnosec2
 gnosec.gno        realm logic + storage
 render.gno        gnoweb page
 gnosec_test.gno   unit tests (run with `gno test -v .`)

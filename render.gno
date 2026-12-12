@@ -1,6 +1,6 @@
 // Render is the gnoweb page for the board: every finding, with its severity
 // and lifecycle status, plus the counts.
-package gnosec
+package gnosec2
 
 import (
 	"strconv"

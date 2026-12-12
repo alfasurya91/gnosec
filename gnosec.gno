@@ -1,11 +1,9 @@
-// Package gnosec is an on-chain audit-finding board for Gno realms.
+// Package gnosec2 is an on-chain audit-finding board for Gno realms.
 //
 // Anyone can post a finding against a realm path. The finding moves through a
 // small lifecycle on-chain: open -> acknowledged -> fixed (or dismissed).
 // v1 holds no coins and pays no bounties; it is a public record, not an escrow.
-package gnosec
-
-import "chain/runtime/unsafe"
+package gnosec2
 
 // Finding is one audit finding posted against a Gno realm.
 type Finding struct {
@@ -49,7 +47,7 @@ func validStatus(s string) bool {
 
 // PostFinding records a new finding and returns its ID.
 // It panics (aborting the transaction) on invalid input.
-func PostFinding(realmPath, title, severity, description string) int {
+func PostFinding(cur realm, realmPath, title, severity, description string) int {
 	if realmPath == "" {
 		panic("realm path is required")
 	}
@@ -67,7 +65,7 @@ func PostFinding(realmPath, title, severity, description string) int {
 		Title:       title,
 		Severity:    severity,
 		Description: description,
-		Reporter:    unsafe.OriginCaller(),
+		Reporter:    cur.Previous().Address(),
 		Status:      "open",
 	})
 	return id
@@ -113,7 +111,7 @@ func CountByStatus(status string) int {
 
 // Acknowledge marks a finding as seen. Anyone may acknowledge; the reporter
 // is the one who later marks it fixed or dismissed.
-func Acknowledge(id int) {
+func Acknowledge(cur realm, id int) {
 	for i := range findings {
 		if findings[i].ID == id {
 			if findings[i].Status != "open" {
@@ -127,10 +125,10 @@ func Acknowledge(id int) {
 }
 
 // MarkFixed marks a finding fixed. Only the original reporter may do this.
-func MarkFixed(id int) {
+func MarkFixed(cur realm, id int) {
 	for i := range findings {
 		if findings[i].ID == id {
-			if findings[i].Reporter != unsafe.OriginCaller() {
+			if findings[i].Reporter != cur.Previous().Address() {
 				panic("only the reporter can mark a finding fixed")
 			}
 			if findings[i].Status != "open" && findings[i].Status != "acknowledged" {
@@ -145,10 +143,10 @@ func MarkFixed(id int) {
 
 // Dismiss marks a finding dismissed (not valid, or won't fix).
 // Only the original reporter may do this.
-func Dismiss(id int) {
+func Dismiss(cur realm, id int) {
 	for i := range findings {
 		if findings[i].ID == id {
-			if findings[i].Reporter != unsafe.OriginCaller() {
+			if findings[i].Reporter != cur.Previous().Address() {
 				panic("only the reporter can dismiss a finding")
 			}
 			if findings[i].Status != "open" && findings[i].Status != "acknowledged" {

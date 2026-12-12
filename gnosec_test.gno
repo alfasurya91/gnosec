@@ -1,10 +1,13 @@
 // Unit tests for the GnoSec realm. Run with: gno test -v .
-package gnosec
+// State-changing functions are crossing (cur realm), so tests take a realm
+// context and call them with cross(cur). A panic inside a crossing call
+// aborts, so panic tests use revive() instead of recover().
+package gnosec2
 
 import "testing"
 
-func TestPostFinding(t *testing.T) {
-	id := PostFinding("gno.land/r/alice/demo", "Reentrancy in Withdraw", "High", "Withdraw updates the balance after the external call.")
+func TestPostFinding(cur realm, t *testing.T) {
+	id := PostFinding(cross(cur), "gno.land/r/alice/demo", "Reentrancy in Withdraw", "High", "Withdraw updates the balance after the external call.")
 	if id != 1 {
 		t.Fatalf("expected first finding ID 1, got %d", id)
 	}
@@ -20,31 +23,31 @@ func TestPostFinding(t *testing.T) {
 	}
 }
 
-func TestInvalidSeverityPanics(t *testing.T) {
-	defer func() {
-		if recover() == nil {
-			t.Fatalf("expected PostFinding to panic on invalid severity")
-		}
-	}()
-	PostFinding("gno.land/r/alice/demo", "Bad severity", "Fatal", "This severity does not exist.")
+func TestInvalidSeverityPanics(cur realm, t *testing.T) {
+	r := revive(func() {
+		PostFinding(cross(cur), "gno.land/r/alice/demo", "Bad severity", "Fatal", "This severity does not exist.")
+	})
+	if r == nil {
+		t.Fatalf("expected PostFinding to panic on invalid severity")
+	}
 }
 
-func TestEmptyTitlePanics(t *testing.T) {
-	defer func() {
-		if recover() == nil {
-			t.Fatalf("expected PostFinding to panic on empty title")
-		}
-	}()
-	PostFinding("gno.land/r/alice/demo", "", "Low", "No title.")
+func TestEmptyTitlePanics(cur realm, t *testing.T) {
+	r := revive(func() {
+		PostFinding(cross(cur), "gno.land/r/alice/demo", "", "Low", "No title.")
+	})
+	if r == nil {
+		t.Fatalf("expected PostFinding to panic on empty title")
+	}
 }
 
-func TestLifecycle(t *testing.T) {
-	id := PostFinding("gno.land/r/bob/vault", "Missing access control on Pause", "Critical", "Anyone can call Pause.")
-	Acknowledge(id)
+func TestLifecycle(cur realm, t *testing.T) {
+	id := PostFinding(cross(cur), "gno.land/r/bob/vault", "Missing access control on Pause", "Critical", "Anyone can call Pause.")
+	Acknowledge(cross(cur), id)
 	if GetFinding(id).Status != "acknowledged" {
 		t.Fatalf("expected acknowledged, got %q", GetFinding(id).Status)
 	}
-	MarkFixed(id)
+	MarkFixed(cross(cur), id)
 	if GetFinding(id).Status != "fixed" {
 		t.Fatalf("expected fixed, got %q", GetFinding(id).Status)
 	}
@@ -53,17 +56,17 @@ func TestLifecycle(t *testing.T) {
 	}
 }
 
-func TestDismiss(t *testing.T) {
-	id := PostFinding("gno.land/r/bob/vault", "Typo in docs", "Info", "README says 'recieve'.")
-	Dismiss(id)
+func TestDismiss(cur realm, t *testing.T) {
+	id := PostFinding(cross(cur), "gno.land/r/bob/vault", "Typo in docs", "Info", "README says 'recieve'.")
+	Dismiss(cross(cur), id)
 	if GetFinding(id).Status != "dismissed" {
 		t.Fatalf("expected dismissed, got %q", GetFinding(id).Status)
 	}
 }
 
-func TestCounts(t *testing.T) {
-	PostFinding("gno.land/r/alice/demo", "Unchecked return", "Medium", "Return value ignored.")
-	PostFinding("gno.land/r/alice/demo", "Gas griefing", "Low", "Loop over unbounded list.")
+func TestCounts(cur realm, t *testing.T) {
+	PostFinding(cross(cur), "gno.land/r/alice/demo", "Unchecked return", "Medium", "Return value ignored.")
+	PostFinding(cross(cur), "gno.land/r/alice/demo", "Gas griefing", "Low", "Loop over unbounded list.")
 	if CountBySeverity("Medium") != 1 {
 		t.Fatalf("expected 1 Medium finding, got %d", CountBySeverity("Medium"))
 	}
@@ -77,13 +80,13 @@ func TestCounts(t *testing.T) {
 	}
 }
 
-func TestAcknowledgeFixedPanics(t *testing.T) {
-	id := PostFinding("gno.land/r/alice/demo", "Already fixed", "Low", "Fixed in a later version.")
-	MarkFixed(id)
-	defer func() {
-		if recover() == nil {
-			t.Fatalf("expected Acknowledge to panic on a fixed finding")
-		}
-	}()
-	Acknowledge(id)
+func TestAcknowledgeFixedPanics(cur realm, t *testing.T) {
+	id := PostFinding(cross(cur), "gno.land/r/alice/demo", "Already fixed", "Low", "Fixed in a later version.")
+	MarkFixed(cross(cur), id)
+	r := revive(func() {
+		Acknowledge(cross(cur), id)
+	})
+	if r == nil {
+		t.Fatalf("expected Acknowledge to panic on a fixed finding")
+	}
 }
