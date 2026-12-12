@@ -1,0 +1,23 @@
+# Gno project .gitignore — do NOT ignore .gno source or gnomod.toml;
+# only build artifacts, temp files and editor/OS junk go here.
+
+# Go / Gno build artifacts
+*.out
+*.test
+/bin/
+/build/
+/dist/
+gnodev.log
+*.log
+
+# Local dev / temp
+/tmp/
+*.tmp
+*.swp
+*~
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
